@@ -1,4 +1,4 @@
-# 808s&Genetics QoL Mod (`v1.1.0`)
+# 808s&Genetics QoL Mod (`v1.1.1`)
 
 为 Steam 解谜游戏 **《808s&Genetics》**（AppID `2550630`）制作的轻量级 BepInEx 5 体验增强 Mod，主打**纯鼠标操作**与**贴合原版画风的极简竖排 UI**。
 
@@ -17,7 +17,7 @@
    - `Ctrl + 左键` / `Ctrl + 拖拽`：加选或反选不相邻的格子。
    - 多选状态下点击基因型按钮、原版标记、`清空` 或右键点击已选格，都会**批量作用于全部选中格**。
 2. **格内候选基因型（笔记模式）**
-   - 点击右侧 **`候选`** 按钮切换候选 / 正式模式（开启时按钮切换为原版黄色高亮 `候选中`）。
+   - 点击右侧 **`候选[Tab]`** 按钮，或按 **`Tab`** / **`C`** 键快速切换候选 / 正式模式（开启时按钮切换为原版黄色高亮 `候选中`；快捷键可在 `BepInEx/config/com.local.808sgenetics.qol.cfg` 中自定义）。
    - 候选模式下点击下方基因型按钮，可对选中空格批量**添加 / 再次点击移除**候选基因型；自动校验预设表现型颜色，不覆盖正式填入的格子，并根据格底明暗自动调整字色。
    - 填入正式基因型时自动隐藏候选；清空或撤销时可完整恢复。
 3. **候选显性基因计数**
@@ -42,7 +42,7 @@
 ## 安装方法
 
 1. 前往 [BepInEx Releases](https://github.com/BepInEx/BepInEx/releases) 下载 **BepInEx 5.4.x（`win_x64`）** 压缩包，解压到《808s&Genetics》游戏根目录（与 `808s&Genetics.exe` 同级）。
-2. 从本仓库 [Releases](../../releases) 下载 `808sGeneticsQoL-v1.1.0.zip`，将其中的 `BepInEx/plugins/GeneticsQoL.dll` 放到游戏目录下的 `BepInEx/plugins/` 中。
+2. 从本仓库 [Releases](../../releases) 下载 `808sGeneticsQoL-v1.1.1.zip`，将其中的 `BepInEx/plugins/GeneticsQoL.dll` 放到游戏目录下的 `BepInEx/plugins/` 中。
 3. 正常启动游戏即可生效（如首次安装未生效，重启一次游戏）。
 
 **卸载方式**：删除游戏目录下的 `BepInEx/plugins/GeneticsQoL.dll`（或连同 `winhttp.dll`、`doorstop_config.ini`、`BepInEx/` 一并删除）。
@@ -70,7 +70,7 @@
 
 A lightweight **BepInEx 5 (x64 Mono)** QoL mod for **808s&Genetics** (`AppID 2550630`) focused on mouse-first ergonomics and native visual styling:
 - Mouse drag marquee & `Ctrl+Click` batch multi-selection
-- Candidate genotype notes with batch toggle & phenotype filtering
+- Candidate genotype notes with batch toggle (`Tab` / `C`, configurable in `BepInEx/config/com.local.808sgenetics.qol.cfg`) & phenotype filtering
 - Live candidate-aware dominant-allele row/column counters (e.g. `(4)` / `(4~5)`)
 - Decoupled board undo/redo (`Ctrl+Z` / `Ctrl+Y`) and freehand pencil undo (`撤笔`)
 - Freehand 4-color drawing overlay (left-drag draw, right-drag erase, click-through when off)
