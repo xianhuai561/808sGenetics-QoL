@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
@@ -18,14 +19,18 @@ namespace GeneticsQoL
     {
         public const string PluginGuid = "com.local.808sgenetics.qol";
         public const string PluginName = "808s&Genetics QoL";
-        public const string PluginVersion = "1.1.0";
+        public const string PluginVersion = "1.1.1";
 
         internal static ManualLogSource Log;
         internal static Harmony HarmonyInstance;
+        internal static ConfigEntry<KeyCode> CfgCandidateKey;
+        internal static ConfigEntry<KeyCode> CfgCandidateAltKey;
 
         private void Awake()
         {
             Log = Logger;
+            CfgCandidateKey = Config.Bind("Hotkeys", "ToggleCandidateKey", KeyCode.Tab, "Primary hotkey to toggle Candidate Genotype mode.");
+            CfgCandidateAltKey = Config.Bind("Hotkeys", "ToggleCandidateAltKey", KeyCode.C, "Secondary hotkey to toggle Candidate Genotype mode (set to None to disable).");
             HarmonyInstance = new Harmony(PluginGuid);
 
             try
@@ -676,7 +681,7 @@ namespace GeneticsQoL
         private const float DrawWorldHeight = 1440f;
         private const int PenRadius = 3;
         private const int EraserRadius = 14;
-        private const float GroupWidth = 74f;
+        private const float GroupWidth = 82f;
 
         private static readonly FieldInfo MoveAmountXField = AccessTools.Field(typeof(Individual), "moveAmountX");
         private static readonly FieldInfo MoveAmountYField = AccessTools.Field(typeof(Individual), "moveAmountY");
@@ -1216,6 +1221,9 @@ namespace GeneticsQoL
             badgeObj.SetActive(false);
 
             btnCandidate = CreateNativeButton(groupBoardRect, "候选", GroupWidth, 34f, out imgCandidate, out txtCandidate);
+            txtCandidate.resizeTextForBestFit = true;
+            txtCandidate.resizeTextMinSize = 10;
+            txtCandidate.resizeTextMaxSize = 13;
             btnCandidate.onClick.AddListener(ToggleCandidateMode);
 
             btnUndoBoard = CreateNativeButton(groupBoardRect, "撤销", GroupWidth, 34f, out imgUndoBoard, out txtUndoBoard);
@@ -1260,7 +1268,7 @@ namespace GeneticsQoL
             gridRt.SetParent(groupPaintRect, false);
             gridRt.sizeDelta = new Vector2(GroupWidth, 46f);
             GridLayoutGroup glg = gridObj.AddComponent<GridLayoutGroup>();
-            glg.cellSize = new Vector2(34f, 20f);
+            glg.cellSize = new Vector2(38f, 20f);
             glg.spacing = new Vector2(6f, 6f);
             glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             glg.constraintCount = 2;
@@ -1456,7 +1464,7 @@ namespace GeneticsQoL
                 btnCandidate, imgCandidate, txtCandidate,
                 candidateMode, true,
                 style.PalYellow,
-                candidateMode ? "候选中" : "候选");
+                GetCandidateButtonLabel());
 
             bool canUndoBoard = boardUndoStack.Count > 0;
             ApplyButtonState(
@@ -1506,8 +1514,25 @@ namespace GeneticsQoL
                 style.CardBgColor, "清画");
         }
 
+        private string GetCandidateButtonLabel()
+        {
+            if (candidateMode) return "候选中";
+            KeyCode key = (GeneticsQoLPlugin.CfgCandidateKey != null) ? GeneticsQoLPlugin.CfgCandidateKey.Value : KeyCode.Tab;
+            if (key == KeyCode.None) return "候选";
+            return string.Format("候选[{0}]", key.ToString());
+        }
+
+        private void ClearButtonFocus()
+        {
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+        }
+
         private void ToggleCandidateMode()
         {
+            ClearButtonFocus();
             candidateMode = !candidateMode;
             if (candidateMode && paintMode)
             {
@@ -1521,6 +1546,7 @@ namespace GeneticsQoL
 
         private void TogglePaintMode()
         {
+            ClearButtonFocus();
             paintMode = !paintMode;
             if (drawOverlay != null) drawOverlay.raycastTarget = paintMode;
             if (paintMode)
@@ -1539,6 +1565,7 @@ namespace GeneticsQoL
 
         private void SelectPaintColor(int idx)
         {
+            ClearButtonFocus();
             if (idx < 0 || idx >= paintPalette.Length) return;
             activeColorIndex = idx;
             if (!paintMode)
@@ -1600,6 +1627,7 @@ namespace GeneticsQoL
         private void HandleKeyboardShortcuts()
         {
             bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
             // Ctrl+Z / Ctrl+Y strictly operate on BOARD undo/redo (decoupled from paint!)
@@ -1607,10 +1635,24 @@ namespace GeneticsQoL
             {
                 if (shift) RedoBoard();
                 else UndoBoard();
+                return;
             }
-            else if (ctrl && Input.GetKeyDown(KeyCode.Y))
+            if (ctrl && Input.GetKeyDown(KeyCode.Y))
             {
                 RedoBoard();
+                return;
+            }
+
+            // Configurable candidate mode toggle hotkeys (default: Tab / C)
+            if (!ctrl && !alt)
+            {
+                KeyCode primaryKey = (GeneticsQoLPlugin.CfgCandidateKey != null) ? GeneticsQoLPlugin.CfgCandidateKey.Value : KeyCode.Tab;
+                KeyCode altKey = (GeneticsQoLPlugin.CfgCandidateAltKey != null) ? GeneticsQoLPlugin.CfgCandidateAltKey.Value : KeyCode.C;
+                if ((primaryKey != KeyCode.None && Input.GetKeyDown(primaryKey))
+                    || (altKey != KeyCode.None && Input.GetKeyDown(altKey)))
+                {
+                    ToggleCandidateMode();
+                }
             }
         }
 
@@ -2102,6 +2144,7 @@ namespace GeneticsQoL
 
         private void ClearSelectedCells()
         {
+            ClearButtonFocus();
             if (paintMode) return;
             List<Individual> targets = GetTargetCells();
             if (targets.Count > 0)
@@ -2493,6 +2536,7 @@ namespace GeneticsQoL
 
         private void UndoBoard()
         {
+            ClearButtonFocus();
             if (boardUndoStack.Count == 0) return;
             BoardUndoStep step = boardUndoStack[boardUndoStack.Count - 1];
             boardUndoStack.RemoveAt(boardUndoStack.Count - 1);
@@ -2505,6 +2549,7 @@ namespace GeneticsQoL
 
         private void RedoBoard()
         {
+            ClearButtonFocus();
             if (boardRedoStack.Count == 0) return;
             BoardUndoStep step = boardRedoStack[boardRedoStack.Count - 1];
             boardRedoStack.RemoveAt(boardRedoStack.Count - 1);
@@ -2564,6 +2609,7 @@ namespace GeneticsQoL
 
         private void UndoPaint()
         {
+            ClearButtonFocus();
             if (paintUndoStack.Count == 0) return;
             PaintUndoStep step = paintUndoStack[paintUndoStack.Count - 1];
             paintUndoStack.RemoveAt(paintUndoStack.Count - 1);
@@ -2638,6 +2684,7 @@ namespace GeneticsQoL
 
         private void ClearPaintWithUndo()
         {
+            ClearButtonFocus();
             if (strokes.Count == 0) return;
             List<DrawStroke> before = new List<DrawStroke>(strokes);
             strokes.Clear();
